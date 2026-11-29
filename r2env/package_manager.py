@@ -11,7 +11,8 @@ import wget
 import requests
 
 from r2env.exceptions import PackageManagerException
-from r2env.tools import load_json_file, git_fetch, git_clean, print_console, ERROR, exit_if_not_exists, host_distname
+from r2env.tools import (load_json_file, git_fetch, git_clean, print_console, ERROR,
+                         exit_if_not_exists, host_distname, host_platform)
 
 
 class PackageManager:
@@ -323,8 +324,9 @@ class PackageManager:
               f"cd \"{source_path}\" && rm -rf build && " \
               f"meson build --buildtype=release --prefix={dst_path} -Dlocal=true 2>&1 && " \
               f"ninja -C build && " \
-              f"ninja -C build install) > {logfile} && " \
-              f"for a in {dst_path}/bin/* ; do install_name_tool -add_rpath {dst_path}/lib $a ; done"
+              f"ninja -C build install) > {logfile}"
+        if host_platform() == "osx":
+            cmd += f' && for a in "{dst_path}"/bin/* ; do install_name_tool -add_rpath "{dst_path}/lib" "$a" ; done'
         print_console(f"Executing {cmd}")
         return os.system(cmd) == 0
 
