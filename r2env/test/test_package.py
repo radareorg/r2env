@@ -401,3 +401,16 @@ class TestPackageManager(unittest.TestCase):
         mock_distname.return_value = "w64"
         with self.assertRaises(PackageManagerException):
             self.package_manager._build_using_acr("source", "dest", "logfile", "r2env")
+
+
+class TestMesonBuild(unittest.TestCase):
+    @patch("r2env.package_manager.exit_if_not_exists")
+    @patch("r2env.package_manager.os.system", return_value=0)
+    @patch("r2env.package_manager.host_platform")
+    def test_install_name_tool_only_on_macos(self, platform, system, _check_tools):
+        for host in ("unix", "osx"):
+            with self.subTest(host=host):
+                platform.return_value = host
+                PackageManager._build_using_meson("source", "dest", "logfile", "r2env")
+                command = system.call_args[0][0]
+                self.assertEqual("install_name_tool" in command, host == "osx")
